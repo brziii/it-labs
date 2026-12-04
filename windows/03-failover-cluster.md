@@ -15,6 +15,14 @@
 6. Tested **failover and failback**: shut down the owning node while copying a file and watched the role move to the other node.
 7. Configured **Cluster-Aware Updating** so nodes are drained, patched and rebooted one at a time.
 
+## Cluster-Aware Updating (self-updating mode)
+
+1. Gave the nodes a second NIC on an external switch, enabled only when they needed internet.
+2. In the CAU console: connected to the cluster, previewed the available updates, and reviewed the Updating Run Profile.
+3. Moved the nodes, the cluster and the file server objects into their own OU. Gave the **cluster name object (CNO)** the *Create Computer objects* permission on that OU, so it can create the CAU role's computer account.
+4. Added the **CAU clustered role** with self-updating on a monthly maintenance window.
+5. Ran **Apply updates to this cluster** and watched the order: drain a node → update → restart → resume → next node.
+
 ## Key commands
 
 ```powershell
@@ -29,6 +37,9 @@ Get-ClusterGroup; Get-ClusterNode
 ```
 
 ## Notes
+
+- Format the shared disks from **one node only**. The other node just rescans.
+- In remote-updating mode, the machine running the CAU console coordinates the run. In self-updating mode, the node that owns the CAU role does.
 
 - Run validation before every build and after any change. Microsoft support expects a passing report.
 - Quorum decides whether the cluster keeps running when nodes fail. With two nodes, a witness is essential.
