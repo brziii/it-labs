@@ -37,8 +37,8 @@ Rows marked **Project** are larger end-to-end builds; they sit with the labs for
 | | [PowerShell administration](windows/06-powershell.md) | Help system, pipelines, modules, services, remoting, WinRM, execution policy |
 | | [Hybrid identity with Entra ID](windows/07-hybrid-identity.md) | Entra Connect, sync, password writeback, pass-through auth, password protection |
 | | [Azure Virtual Desktop](windows/08-azure-virtual-desktop.md) | Host pools, application groups, workspaces, RBAC, RDP properties |
-| Voice | [Cisco CME](voip/01-cisco-cme.md) | Virtual router as a PBX, ephones, directory numbers, dial-peers |
-| | [Cisco CUCM](voip/02-cisco-cucm.md) | CUCM 12 install, CIPC and third-party SIP phones, BAT, LDAP sync and auth |
+| Voice | [Cisco CME](voip/01-cisco-cme.md) | Emulated 7200 router as a PBX, softphone registration, SIP dial-peers for outside calls |
+| | [Cisco CUCM](voip/02-cisco-cucm.md) | CUCM 12 install, softphones, digest-auth SIP phone, BAT, AD sync and auth, physical phones with video |
 | | [FreePBX / Asterisk](voip/03-freepbx-asterisk.md) | Extensions, softphones, SIP trunk, dial patterns |
 | | [VoIP planning](voip/04-voip-planning.md) | Sizing bandwidth, PoE, QoS and voice VLANs for small and large offices |
 | Messaging | **Project:** [Exchange messaging environment](messaging/00-project-exchange.md) | RRAS NAT router, AD, Exchange Server SE, department databases, archives, resources, certificates, internet mail |
