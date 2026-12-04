@@ -1,0 +1,8 @@
+# Keep real configs, captures and secrets out of the repo
+*.pcap
+*.pcapng
+*.key
+*.pem
+*.pfx
+.env
+secrets/
