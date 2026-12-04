@@ -1,20 +1,24 @@
 # FortiGate security profiles, DoS policies and VLANs
 
-## Security profiles
+## Security profiles (GUI)
 
 | Profile | What I configured | How I tested |
 | --- | --- | --- |
-| File filter | Blocked PDF and ZIP downloads over HTTP/FTP. Requires a **proxy-mode** policy | Tried to download a PDF and got the block page, which appeared in the logs |
-| DNS filter | Blocked FortiGuard categories (peer-to-peer, streaming) and specific domains with wildcards | Browsed to a blocked domain, then checked **Log & Report > DNS Query** |
-| Web filter / app control | Category blocking on the internet policy | Security events log |
+| File filter | **Security Profiles > File Filter**: blocked PDF and ZIP downloads over HTTP/FTP. Requires a **proxy-mode** policy | Tried to download a PDF and got the block page, which appeared in the logs |
+| DNS filter | **Security Profiles > DNS Filter**: blocked FortiGuard categories (peer-to-peer, streaming) and specific domains with wildcards | Browsed to a blocked domain, then checked **Log & Report > DNS Query** |
+
+Each profile was applied to the internet policy in **Policy & Objects > Firewall Policy**.
 
 ## DoS prevention
 
 Used a Kali Linux VM to send **UDP and ICMP floods** at the firewall in an isolated lab network, then added **DoS policies** to detect and block them.
 
+- **GUI, Policy & Objects > DoS Policy**: incoming interface, all sources and destinations, with **L3 and L4 anomalies** set to log and block.
+- **CLI**: built a second policy just for ICMP floods with a custom threshold.
+
 ```
 config firewall DoS-policy
-    edit 1
+    edit 2
         set interface "internal"
         set srcaddr "all"
         set dstaddr "all"
@@ -24,12 +28,7 @@ config firewall DoS-policy
                 set status enable
                 set log enable
                 set action block
-                set threshold 250
-            next
-            edit "udp_flood"
-                set status enable
-                set log enable
-                set action block
+                set threshold 10
             next
         end
     next
@@ -40,19 +39,7 @@ Results showed up under **Log & Report > Anomaly**.
 
 ## VLANs with security profiles
 
-Created VLAN sub-interfaces on one physical port, a policy for each VLAN, and different security profiles for each segment (for example stricter filtering on guest). Tested on virtual and physical FortiGates.
-
-```
-config system interface
-    edit "vlan20"
-        set vdom "root"
-        set interface "port2"
-        set vlanid 20
-        set ip 192.168.20.1 255.255.255.0
-        set allowaccess ping
-    next
-end
-```
+In **Network > Interfaces > Create New > Interface**, created VLAN sub-interfaces on one physical port. Then created a firewall policy for each VLAN with different security profiles for each segment (for example stricter filtering on guest). Tested on virtual and physical FortiGates.
 
 ## Notes
 

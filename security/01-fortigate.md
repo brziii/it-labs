@@ -1,13 +1,14 @@
 # FortiGate next-generation firewall
 
-A series of FortiGate labs, done on virtual FortiGates in GNS3 and on physical units.
+A series of FortiGate labs on virtual FortiGates in GNS3 and on physical units. Almost everything was set up in the **web GUI**. The CLI was used for the first lab and for a few settings that are only available, or quicker, there.
 
 ## 1. Basic setup and CLI
 
-- Set interface IPs, allowed management access (HTTPS, SSH, ping) and hostname from the CLI.
-- Created administrator accounts with different profiles (full access vs. read-only) and trusted hosts.
-- Basic tuning: timezone/NTP, idle timeout, admin ports, DNS.
-- Backed up and restored the configuration.
+- **CLI**: explored `get`, `show`, `execute`, `?` and Tab completion, and set an interface IP and management access.
+- **GUI, System > Admin Profiles**: created a custom profile.
+- **GUI, System > Administrators**: created admin accounts with different profiles (full access vs read-only) and **trusted hosts**.
+- Basic tuning: hostname, timezone/NTP, idle timeout, admin ports.
+- **GUI**, admin menu (top right) **> Configuration > Backup / Restore**: backed up and restored the configuration.
 
 ```
 config system interface
@@ -17,68 +18,37 @@ config system interface
         set allowaccess ping https ssh
     next
 end
-config system admin
-    edit "auditor"
-        set accprofile "prof_admin_readonly"
-        set trusthost1 192.168.10.0 255.255.255.0
-    next
-end
 ```
 
 ## 2. Firewall policies, application control and traffic shaping
 
-- Built LAN-to-WAN policies and saw that policies are checked **top-down, and the first match wins**. Moving a deny above an allow changes the result.
-- Applied **application control** profiles to block or monitor app categories, and confirmed hits in the logs.
-- Added a **traffic shaper** to limit bandwidth for a category.
+- **Policy & Objects > Firewall Policy**: built LAN-to-WAN policies. Policies are checked **top-down, and the first match wins**. Dragging a deny above an allow changes the result.
+- **Security Profiles > Application Control**: blocked or monitored app categories, applied the profile to a policy, and confirmed hits in **Log & Report**.
+- **Policy & Objects > Traffic Shaping**: created a shaper and a shaping policy to limit bandwidth for a category.
 
 ## 3. NAT
 
-- **Source NAT**: outbound policy NAT using the egress interface IP, and an IP pool.
-- **Virtual IPs (destination NAT)**: published an internal server through a VIP and a matching inbound policy.
-- **Port forwarding**: mapped an external port to an internal host and port.
-
-```
-config firewall vip
-    edit "web-server"
-        set extintf "port1"
-        set extip 203.0.113.10
-        set mappedip "192.168.10.20"
-        set portforward enable
-        set extport 8080
-        set mappedport 80
-    next
-end
-```
+- **Source NAT**: turned on NAT in the outbound policy (using the outgoing interface address), and created an **IP Pool** in **Policy & Objects > IP Pools**.
+- **Virtual IPs**: in **Policy & Objects > Virtual IPs**, published an internal server (external IP to mapped internal IP) and allowed it with an inbound policy.
+- **Port forwarding**: a VIP with port forwarding enabled, mapping an external port to an internal host and port.
 
 ## 4. VPN
 
-| Type | What I set up |
+| Type | What I set up (GUI) |
 | --- | --- |
-| IPsec remote access | Dial-up IPsec for remote clients with FortiClient |
-| SSL VPN | Web mode and tunnel mode, user groups, split tunnelling |
-| Site-to-site IPsec | Tunnel between two FortiGates with phase 1/phase 2 settings, static routes and policies in both directions |
+| IPsec remote access | **VPN > IPsec Wizard**, Remote Access template for FortiClient users |
+| SSL VPN | **VPN > SSL-VPN Portals / Settings**: web mode and tunnel mode, user groups, split tunnelling |
+| Site-to-site IPsec | **VPN > IPsec Wizard**, Site to Site template between two FortiGates. The wizard creates the phase 1/phase 2 settings, routes and policies in both directions |
 
-Verified with `diagnose vpn tunnel list`, `get vpn ipsec tunnel summary`, and the IPsec monitor.
+Verified in **Dashboard > Network > IPsec** (tunnel up/down) and by testing traffic through each tunnel.
 
 ## 5. Captive portal
 
-Required users to authenticate on an interface before getting access, using local user groups.
+On a physical FortiGate: in **Network > Interfaces** > interface > **Security mode: Captive Portal**, required users in a local **user group** to sign in before getting access.
 
 ## 6. High availability
 
-Two FortiGates in an **active-passive FGCP cluster**: group name and password, heartbeat interfaces, monitored interfaces, and priority. Tested failover by unplugging a monitored link and checking that sessions kept going.
-
-```
-config system ha
-    set group-name "fgt-ha"
-    set mode a-p
-    set hbdev "port4" 50
-    set monitor "port1" "port2"
-    set priority 200
-end
-```
-
-`get system ha status` and `diagnose sys ha checksum cluster` confirm the units are in sync.
+In **System > HA**, set up two FortiGates as an **active-passive cluster**: group name and password, heartbeat interfaces, monitored interfaces, and device priority. Tested failover by unplugging a monitored link, and checked cluster status and sync on the HA page.
 
 ## 7. Security profiles, DoS and VLANs
 
@@ -86,14 +56,19 @@ See [Security profiles and DoS](02-fortigate-profiles-dos.md).
 
 ## 8. VDOMs
 
-Enabled **virtual domains** to split one FortiGate into separate firewalls, each with its own interfaces, routing and policies, and used an inter-VDOM link to route between them.
+Turned on **virtual domains** to split one FortiGate into separate firewalls, each with its own interfaces, routing and policies, then managed each VDOM from the GUI.
 
 ## 9. SD-WAN
 
-Two WAN links (simulated with an OpenWrt router acting as two ISPs) added as **SD-WAN members** with their gateways. Created a **performance SLA** (health check) and SD-WAN rules to steer traffic. Unplugging one link moved traffic to the other.
+Two WAN links (simulated with an OpenWrt router acting as two ISPs):
+
+1. **Network > Interfaces**: set up both WAN ports.
+2. **Network > SD-WAN**: added both as **SD-WAN members** with their gateways.
+3. **Network > Performance SLA**: created a health check.
+4. Added **SD-WAN rules** to steer traffic, and a policy allowing LAN to the SD-WAN zone.
+5. Unplugged one link and watched traffic move to the other.
 
 ## Notes
 
-- Interface and policy names have to match exactly. Most "why isn't this working" moments were a policy in the wrong position or the wrong direction.
-- `diagnose debug flow` is the best tool for answering "which policy is this traffic hitting and why is it dropped?"
-
+- Most "why isn't this working" moments were a policy in the wrong position or the wrong direction.
+- In **Policy & Objects**, the policy's hit counter and the **Forward Traffic** log quickly show whether traffic is hitting the policy you expect.

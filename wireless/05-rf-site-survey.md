@@ -2,23 +2,17 @@
 
 ## Radio Resource Management
 
-Looked at how the WLC manages RF for a group of APs (an RF group / ESS):
+Used the WLC GUI to see how the controller manages RF for a group of APs (an RF group / ESS):
 
-- **DCA (Dynamic Channel Assignment)** picks channels to reduce co-channel interference.
-- **TPC (Transmit Power Control)** lowers power where APs hear each other strongly, so cells don't overlap too much.
-- **Coverage hole detection** raises power where clients report a weak signal.
-- Viewed the global 2.4 GHz and 5 GHz parameters and per-AP channel and power.
+- **DCA (Dynamic Channel Assignment)** picks channels to reduce co-channel interference. Found under **WIRELESS > 802.11a/n/ac > RRM > DCA**.
+- **TPC (Transmit Power Control)** lowers power where APs hear each other strongly, so cells don't overlap too much. Found under **RRM > TPC**.
+- **Coverage hole detection** raises power where clients report a weak signal. Found under **RRM > General**.
+- Viewed the global 5 GHz and 2.4 GHz parameters and per-AP channel and power.
 
-**Changing the country code** (the radios have to be off first):
-
-```
-config 802.11a disable network
-config 802.11b disable network
-config country CA
-config 802.11a enable network
-config 802.11b enable network
-save config
-```
+**Changing the country code** in **WIRELESS > Country**:
+1. Disable the 802.11a and 802.11b/g networks.
+2. Select the country code and check or change it on each AP.
+3. Re-enable the networks and **Save Configuration**.
 
 ## Predictive site survey
 
