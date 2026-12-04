@@ -2,7 +2,7 @@
 
 ## Topology
 
-A three-switch block: two distribution switches (**DS1**, **DS2**) and one access switch (**AS1**), fully meshed with redundant links. A core router (**CR1**) sits above the distribution layer.
+A three-switch block, built on real Catalyst switches and in a Packet Tracer copy of the same hardware: two distribution switches (**DS1**, **DS2**, Catalyst 3650) and one access switch (**AS1**), with redundant links between all three. A core router (**CR1**) sits above the distribution layer.
 
 ```
           CR1
@@ -12,95 +12,133 @@ A three-switch block: two distribution switches (**DS1**, **DS2**) and one acces
           AS1
 ```
 
-## What I built
+## 1. Watch default STP first
 
-1. Factory-defaulted every switch and gave each a hostname that shows its location and role.
-2. Created the VLAN plan and set VTP to transparent so VLANs are added deliberately on each switch.
-3. Turned inter-switch links into 802.1Q trunks with a dedicated, unused native VLAN.
-4. Put every unused port into a "parking lot" VLAN and shut it down.
-5. Moved STP from the default to Rapid PVST+ (and later MST), and placed the root bridges on purpose.
-6. Hardened the edge with PortFast, BPDU Guard and Root Guard.
+1. Cabled the block and gave every device a hostname with its location and role.
+2. Ran `show spanning-tree summary` and `show spanning-tree` on each switch, changing nothing:
+   - Mode was **PVST** (Cisco's per-VLAN 802.1D).
+   - Every bridge priority was the default `32769` (32768 + VLAN 1), so the root was chosen by the **lowest base MAC**. Here that happened to be DS1, but on another bench it could just as easily be the access switch.
+   - Ports showed as **Desg** (sends BPDUs toward downstream switches) or **Altn**/**BLK** (an alternate path to the root, blocked so there's no loop).
+3. Moved all three switches to **Rapid PVST+** (STP mode has to match across the block) and set DS1 as root and DS2 as backup root for VLAN 1:
+   ```
+   spanning-tree mode rapid-pvst
+   spanning-tree vlan 1 root primary     ! DS1
+   spanning-tree vlan 1 root secondary   ! DS2
+   ```
+4. Checked `show spanning-tree root` on AS1: the root was now DS1 on purpose, not by MAC address.
 
-| VLAN | Name | Purpose |
-| --- | --- | --- |
-| 10 | Data | User PCs |
-| 11 | Voice | IP phones |
-| 12 | Server | Servers |
-| 13 | Wireless | Wireless clients |
-| 14 | Guest | Guest access |
-| 15 | NetMgmt | Device management |
-| 222 | ParkingLot | Unused ports (shut down) |
-| 333 | Native | Native VLAN on trunks, carries no users |
+## 2. VLANs
 
-## Key configuration
+VTP set to **transparent** so nothing gets overwritten by another switch's VLAN database. VLANs created by pasting the same block into all three switches:
 
 ```
 vtp mode transparent
 vlan 10
- name Data
+ name DataVLAN
 vlan 11
- name Voice
-! ...remaining VLANs
+ name VoiceVLAN
+vlan 12
+ name ServerVLAN
+vlan 13
+ name WlessVLAN
+vlan 14
+ name GuestVLAN
+vlan 15
+ name NetMgmtVLAN
 vlan 222
- name ParkingLot
+ name ParkingLotVLAN
 vlan 333
- name Native
+ name NativeVLAN
+```
 
-interface range g1/0/7-24
+## 3. Trunks and the native VLAN
+
+The inter-switch links were already EtherChannels ([EtherChannel](02-etherchannel.md)), so trunk settings go on the port-channel interfaces:
+
+```
+interface port-channel 1
+ switchport mode trunk
+ switchport trunk native vlan 333
+```
+
+Right after changing the native VLAN on DS1, STP logged `Received BPDU with inconsistent peer vlan id 1 ... Blocking Port-channel1 on VLAN0333` and blocked the link. That's expected: the other end was still on native VLAN 1. Once the same change was made on the far end, the port unblocked. Native VLAN has to match on both ends.
+
+## 4. Access ports and the parking lot
+
+On AS1, every port got a purpose and a description, and everything unused went into VLAN 222 and was shut down:
+
+```
+interface range fa0/5-6
+ description DATA-VOICE
+ switchport mode access
+ switchport access vlan 10
+ switchport voice vlan 11
+interface range fa0/7-8
+ description SERVER
+ switchport mode access
+ switchport access vlan 12
+! fa0/9-10 Wless (13), fa0/11-12 Guest (14), fa0/13-14 NetMgmt (15)
+interface range fa0/15-24 , g0/1-2
+ description Parked
  switchport mode access
  switchport access vlan 222
  shutdown
-
-interface range g1/0/1-4
- switchport trunk encapsulation dot1q
- switchport mode trunk
- switchport trunk native vlan 333
- switchport trunk allowed vlan 1,10-15,333
 ```
 
-### STP root placement and load balancing
+Did the same on DS1 and DS2 for their unused ports (`g1/0/7-24` and the `g1/1/1-4` uplink module).
 
-DS1 is root for half the VLANs and backup root for the rest; DS2 is the mirror image. That way both uplinks carry traffic instead of one sitting blocked.
+## 5. STP load balancing
+
+Split the VLANs so each distribution switch is root for half and backup for the other half. Both uplinks from AS1 then carry traffic instead of one sitting blocked.
 
 ```
 ! DS1
 spanning-tree mode rapid-pvst
-spanning-tree vlan 1,10-12 root primary
-spanning-tree vlan 13-15 root secondary
+spanning-tree vlan 1,10,11,12 root primary
+spanning-tree vlan 13,14,15,222,333 root secondary
 
 ! DS2
 spanning-tree mode rapid-pvst
-spanning-tree vlan 13-15 root primary
-spanning-tree vlan 1,10-12 root secondary
+spanning-tree vlan 13,14,15 root primary
+spanning-tree vlan 1,10,11,12 root secondary
+
+! AS1
+spanning-tree mode rapid-pvst
 ```
 
-### Edge protection
+`show spanning-tree vlan 10` on AS1 showed the uplink to DS1 forwarding. `show spanning-tree vlan 13` showed the uplink to DS2 forwarding.
+
+## 6. Protect the edge and the root
 
 ```
-! AS1 user-facing ports
-interface range g1/0/5-6
- spanning-tree portfast
- spanning-tree bpduguard enable
+! AS1: every access port skips listening/learning, and shuts if it ever hears a BPDU
+spanning-tree portfast default
+spanning-tree portfast bpduguard default
 
-! DS1/DS2 downlinks toward the access layer
-interface g1/0/1
+! DS1 and DS2: downlinks to AS1 refuse superior BPDUs
+interface range g1/0/1-2
+ spanning-tree guard root
+interface port-channel 1
  spanning-tree guard root
 ```
+
+Root guard only goes on links **toward the access layer**. Putting it on the DS1–DS2 link would block the legitimate backup root.
 
 ## Verification
 
 ```
 show vlan brief
 show interfaces trunk
+show interfaces status
 show spanning-tree summary
 show spanning-tree vlan 10
 show spanning-tree root
+show spanning-tree inconsistentports
 show interfaces status err-disabled
 ```
 
 ## Notes
 
-- Watching default STP first was useful: with every bridge priority at 32768, the switch with the lowest MAC becomes root, which is often the oldest or weakest switch.
-- PortFast only belongs on ports facing end devices. BPDU Guard err-disables the port if a switch gets plugged in there.
-- Root Guard goes on the distribution side of downlinks, so an access switch can never take over as root.
+- PortFast only belongs on ports facing end devices. BPDU Guard err-disables the port if a switch gets plugged in there. To recover: fix the cause, then `shutdown` / `no shutdown` the port.
+- A port that root guard catches goes **root-inconsistent** (blocked) only while superior BPDUs keep arriving, then recovers on its own.
 - Keep the STP root and the HSRP active router on the same switch for each VLAN, otherwise traffic takes an extra hop across the inter-switch link (see [Inter-VLAN routing and HSRP](03-intervlan-hsrp.md)).
