@@ -57,7 +57,7 @@ Get-Mailbox | Format-Table Name, Database, ArchiveDatabase
 ## Other labs in this series
 - **Mail flow and compliance**: transport rules and compliance features.
 - **Anti-spam, archiving and public folders**.
-- **Backup** of Exchange, and building a **second Exchange server**.
+- **Backup and restore**: PST export of every mailbox, scheduled Windows Server Backup of the database volume, and a deleted-database recovery test (see [Exchange Server labs](01-exchange-server.md#backup-and-restore-lab-9)). Then a **second Exchange server**.
 - **Database Availability Group (DAG)**: two-member DAG with a witness, database copies on both servers, and switchover/failover testing.
 
 ## Problems and fixes

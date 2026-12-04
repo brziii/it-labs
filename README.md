@@ -4,17 +4,9 @@ Hands-on labs in enterprise networking, wireless, security, Windows infrastructu
 
 All addressing in these notes uses neutral example ranges (`10.10.0.0/16`, `192.168.10.0/24`, `2001:db8::/32`) rather than any real environment.
 
-## Projects
-
-Larger builds, each tested end to end. Each project sits in the folder for its topic.
-
-| Project | What it covers |
-| --- | --- |
-| [Highly available file server](windows/00-project-ha-file-server.md) | Domain, DHCP, iSCSI storage, 2-node failover cluster, least-privilege SMB share, failover testing |
-| [Two-site FortiGate network](security/00-project-fortigate-multisite.md) | Physical FortiGates, VLANs, site-to-site IPsec, SSL VPN, DNAT through the tunnel, security profiles, traffic shaping |
-| [Exchange messaging environment](messaging/00-project-exchange.md) | RRAS NAT router, AD, Exchange Server SE, department databases, archives, resources, certificates, internet mail |
-
 ## Labs
+
+Rows marked **Project** are larger end-to-end builds; they sit with the labs for the same topic.
 
 | Area | Lab | Topics |
 | --- | --- | --- |
@@ -32,10 +24,12 @@ Larger builds, each tested end to end. Each project sits in the folder for its t
 | | [AP modes and FlexConnect](wireless/04-ap-modes-flexconnect.md) | Local, FlexConnect, Sniffer, SE-Connect and Bridge modes; AP Groups; controller failure test |
 | | [RF management and site survey](wireless/05-rf-site-survey.md) | RRM, DCA/TPC, country codes, predictive heatmap survey |
 | | [Client troubleshooting](wireless/06-client-troubleshooting.md) | Reproducing PSK and 802.1X failures, reading WLC client details and logs |
-| Security | [FortiGate firewall](security/01-fortigate.md) | Policies, application control, traffic shaping, NAT/VIPs, IPsec/SSL/site-to-site VPN, captive portal, HA, VDOMs, SD-WAN |
+| Security | **Project:** [Two-site FortiGate network](security/00-project-fortigate-multisite.md) | Physical FortiGates, VLANs, site-to-site IPsec, SSL VPN, DNAT through the tunnel, security profiles, traffic shaping |
+| | [FortiGate firewall](security/01-fortigate.md) | Policies, application control, traffic shaping, NAT/VIPs, IPsec/SSL/site-to-site VPN, captive portal, HA, VDOMs, SD-WAN |
 | | [FortiGate security profiles and DoS](security/02-fortigate-profiles-dos.md) | File filter, DNS filter, DoS policies, VLANs |
 | | [Wireless security testing](security/03-wireless-security-testing.md) | Monitor mode, deauthentication with and without PMF, WPA2 handshake capture, why WPA3 and 802.1X matter |
-| Windows | [AD DS, DNS and DHCP](windows/01-ad-dns-dhcp.md) | Hyper-V lab build, DCs, FSMO roles, OUs, GPO, Server Core, DNS forwarders, DHCP scopes |
+| Windows | **Project:** [Highly available file server](windows/00-project-ha-file-server.md) | Domain, DHCP, iSCSI storage, 2-node failover cluster, least-privilege SMB share, failover testing |
+| | [AD DS, DNS and DHCP](windows/01-ad-dns-dhcp.md) | Hyper-V lab build, DCs, FSMO roles, OUs, GPO, Server Core, DNS forwarders, DHCP scopes |
 | | [Hyper-V troubleshooting](windows/02-hyperv-troubleshooting.md) | VMMS and VM worker processes, killing a VM stuck in "Stopping" |
 | | [Failover clustering](windows/03-failover-cluster.md) | iSCSI target, cluster validation, highly available file server, Cluster-Aware Updating |
 | | [Storage Spaces Direct (HCI)](windows/04-storage-spaces-direct.md) | 3-node hyperconverged cluster with nested virtualization |
@@ -47,7 +41,8 @@ Larger builds, each tested end to end. Each project sits in the folder for its t
 | | [Cisco CUCM](voip/02-cisco-cucm.md) | CUCM 12 install, CIPC and third-party SIP phones, BAT, LDAP sync and auth |
 | | [FreePBX / Asterisk](voip/03-freepbx-asterisk.md) | Extensions, softphones, SIP trunk, dial patterns |
 | | [VoIP planning](voip/04-voip-planning.md) | Sizing bandwidth, PoE, QoS and voice VLANs for small and large offices |
-| Messaging | [Exchange Server labs](messaging/01-exchange-server.md) | Install, databases, certificates, recipients, internet mail, connectors, anti-spam, archiving, public folders, backup, DAG |
+| Messaging | **Project:** [Exchange messaging environment](messaging/00-project-exchange.md) | RRAS NAT router, AD, Exchange Server SE, department databases, archives, resources, certificates, internet mail |
+| | [Exchange Server labs](messaging/01-exchange-server.md) | Install, databases, certificates, recipients, internet mail, connectors, anti-spam, archiving, public folders, backup, DAG |
 
 ## Tools used
 
